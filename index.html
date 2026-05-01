@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RickNet | Precision Speed Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #030712;
+            --panel-bg: rgba(15, 23, 42, 0.85);
+            --neon-cyan: #00f0ff;
+            --neon-green: #00ff66;
+            --neon-purple: #b026ff;
+            --neon-red: #ff3366;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Rajdhani', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(176, 38, 255, 0.05) 0%, transparent 40%);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 3.5rem; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+        .header h1 span { color: var(--neon-cyan); }
+
+        .dashboard {
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 15px;
+            padding: 40px;
+            width: 95%;
+            max-width: 850px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 40px rgba(0,0,0,0.8), inset 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+
+        .metrics-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px 10px;
+            text-align: center;
+            position: relative;
+        }
+
+        .metric-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+        }
+
+        .card-ping::before { background: var(--neon-cyan); box-shadow: 0 0 10px var(--neon-cyan); }
+        .card-jitter::before { background: var(--neon-purple); box-shadow: 0 0 10px var(--neon-purple); }
+        .card-dl::before { background: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+        .card-ul::before { background: var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
+
+        .metric-title { font-size: 1.1rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700; margin-bottom: 5px; }
+        .metric-value { font-family: 'Share Tech Mono', monospace; font-size: 2.8rem; font-weight: bold; }
+        .metric-unit { font-size: 1rem; color: var(--text-dim); }
+
+        .progress-container { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden; margin-bottom: 30px; }
+        .progress-bar { height: 100%; width: 0%; background: var(--neon-cyan); transition: width 0.1s linear, background 0.3s ease; }
+
+        .controls { text-align: center; }
+        .btn-start {
+            background: rgba(0, 240, 255, 0.1); color: var(--neon-cyan); border: 2px solid var(--neon-cyan);
+            padding: 15px 60px; font-size: 1.5rem; font-weight: 900; letter-spacing: 2px;
+            border-radius: 8px; cursor: pointer; transition: 0.3s;
+        }
+        .btn-start:hover { background: var(--neon-cyan); color: var(--bg-dark); box-shadow: 0 0 20px var(--neon-cyan); }
+        .btn-start:disabled { border-color: var(--text-dim); color: var(--text-dim); background: transparent; cursor: not-allowed; box-shadow: none; }
+        
+        .status-text { font-family: 'Share Tech Mono', monospace; color: var(--neon-green); margin-top: 15px; font-size: 1.1rem; }
+
+        @media (max-width: 768px) {
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .header h1 { font-size: 2.2rem; }
+            .metric-value { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>RickNet <span>Core</span></h1>
+    </div>
+
+    <div class="dashboard">
+        <div class="metrics-grid">
+            <div class="metric-card card-ping">
+                <div class="metric-title">Ping</div>
+                <div class="metric-value" id="val-ping">--</div>
+                <div class="metric-unit">ms</div>
+            </div>
+            <div class="metric-card card-jitter">
+                <div class="metric-title">Jitter</div>
+                <div class="metric-value" id="val-jitter">--</div>
+                <div class="metric-unit">ms</div>
+            </div>
+            <div class="metric-card card-dl">
+                <div class="metric-title">Download</div>
+                <div class="metric-value" id="val-dl">--</div>
+                <div class="metric-unit">Mbps</div>
+            </div>
+            <div class="metric-card card-ul">
+                <div class="metric-title">Upload</div>
+                <div class="metric-value" id="val-ul">--</div>
+                <div class="metric-unit">Mbps</div>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-start" id="btn-start" onclick="startEngine()">EXECUTE TEST</button>
+            <div class="status-text" id="status-text">SYSTEM READY</div>
+        </div>
+    </div>
+
+    <script>
+        const UI = {
+            ping: document.getElementById('val-ping'),
+            jitter: document.getElementById('val-jitter'),
+            dl: document.getElementById('val-dl'),
+            ul: document.getElementById('val-ul'),
+            progBar: document.getElementById('progress-bar'),
+            btn: document.getElementById('btn-start'),
+            status: document.getElementById('status-text')
+        };
+
+        // Cloudflare Edge Endpoints - Sangat stabil dan unthrottled
+        const CF_BASE = "https://speed.cloudflare.com";
+        const ENDPOINTS = {
+            ping: `${CF_BASE}/__down?bytes=0`,
+            dl: `${CF_BASE}/__down?bytes=50000000`, // Tarik 50MB
+            ul: `${CF_BASE}/__up`
+        };
+
+        // Konfigurasi Algoritma Smoothing (EMA)
+        const SMOOTHING_FACTOR = 0.15; // Makin kecil makin stabil, makin besar makin responsif
+
+        async function startEngine() {
+            UI.btn.disabled = true;
+            UI.btn.innerText = "ANALYZING...";
+            resetUI();
+
+            try {
+                UI.progBar.style.background = "var(--neon-cyan)";
+                await runPingTest();
+                
+                UI.progBar.style.background = "var(--neon-green)";
+                await runDownloadTest();
+                
+                UI.progBar.style.background = "var(--neon-red)";
+                await runUploadTest();
+                
+                UI.status.innerText = "TEST COMPLETE. DATA ACCURATE.";
+                UI.status.style.color = "var(--neon-cyan)";
+                UI.progBar.style.width = "100%";
+                UI.progBar.style.background = "linear-gradient(90deg, var(--neon-green), var(--neon-cyan))";
+            } catch (err) {
+                console.error(err);
+                UI.status.innerText = "ERROR: CONNECTION FAILED.";
+                UI.status.style.color = "var(--neon-red)";
+            } finally {
+                UI.btn.disabled = false;
+                UI.btn.innerText = "RESTART TEST";
+            }
+        }
+
+        function resetUI() {
+            UI.ping.innerText = "--"; UI.jitter.innerText = "--"; UI.dl.innerText = "--"; UI.ul.innerText = "--";
+            UI.progBar.style.width = "0%";
+            UI.status.style.color = "var(--neon-green)";
+        }
+
+        async function runPingTest() {
+            UI.status.innerText = "CALCULATING LATENCY...";
+            let pings = [];
+            for (let i = 0; i < 10; i++) {
+                let start = performance.now();
+                await fetch(ENDPOINTS.ping + "&t=" + Math.random(), { cache: "no-store" });
+                let end = performance.now();
+                pings.push(end - start);
+                UI.progBar.style.width = `${(i+1) * 3}%`; // Ping takes 30% of progress
+            }
+            // Sort dan buang yang paling ekstrem biar akurat
+            pings.sort((a,b) => a-b);
+            let validPings = pings.slice(2, 8); 
+            let avgPing = validPings.reduce((a, b) => a + b) / validPings.length;
+            let jitter = Math.max(...validPings) - Math.min(...validPings);
+
+            UI.ping.innerText = avgPing.toFixed(1);
+            UI.jitter.innerText = jitter.toFixed(1);
+        }
+
+        function runDownloadTest() {
+            return new Promise((resolve, reject) => {
+                UI.status.innerText = "MEASURING DOWNLOAD...";
+                let startTime = performance.now();
+                let lastLoaded = 0;
+                let lastTime = startTime;
+                let smoothedSpeed = 0;
+
+                const xhr = new XMLHttpRequest();
+                xhr.open("GET", ENDPOINTS.dl + "&t=" + Math.random(), true);
+                
+                xhr.onprogress = function(event) {
+                    if (event.lengthComputable) {
+                        let currentTime = performance.now();
+                        let timeDelta = (currentTime - lastTime) / 1000; // dalam detik
+                        let loadedDelta = event.loaded - lastLoaded; // byte yang baru ke-load
+
+                        if (timeDelta > 0.05) { // Update setiap 50ms biar mesin gak ngelag
+                            let currentBps = (loadedDelta * 8) / timeDelta;
+                            let currentMbps = currentBps / (1024 * 1024);
+
+                            // Algoritma EMA untuk menstabilkan angka real-time
+                            if (smoothedSpeed === 0) smoothedSpeed = currentMbps;
+                            else smoothedSpeed = (SMOOTHING_FACTOR * currentMbps) + ((1 - SMOOTHING_FACTOR) * smoothedSpeed);
+
+                            UI.dl.innerText = smoothedSpeed.toFixed(2);
+                            
+                            lastLoaded = event.loaded;
+                            lastTime = currentTime;
+                        }
+
+                        let percent = 30 + ((event.loaded / event.total) * 35);
+                        UI.progBar.style.width = `${percent}%`;
+                    }
+                };
+
+                xhr.onload = function() { resolve(); };
+                xhr.onerror = function() { reject(); };
+                xhr.send();
+            });
+        }
+
+        function runUploadTest() {
+            return new Promise((resolve, reject) => {
+                UI.status.innerText = "MEASURING UPLOAD...";
+                const payloadSize = 20 * 1024 * 1024; // 20MB payload buat narik batas maksimal
+                const dummyData = new Uint8Array(payloadSize);
+                for (let i = 0; i < dummyData.length; i++) dummyData[i] = Math.random() * 255;
+
+                let startTime = performance.now();
+                let lastLoaded = 0;
+                let lastTime = startTime;
+                let smoothedSpeed = 0;
+
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", ENDPOINTS.ul + "?t=" + Math.random(), true);
+                
+                xhr.upload.onprogress = function(event) {
+                    if (event.lengthComputable) {
+                        let currentTime = performance.now();
+                        let timeDelta = (currentTime - lastTime) / 1000;
+                        let loadedDelta = event.loaded - lastLoaded;
+
+                        if (timeDelta > 0.05) {
+                            let currentBps = (loadedDelta * 8) / timeDelta;
+                            let currentMbps = currentBps / (1024 * 1024);
+
+                            if (smoothedSpeed === 0) smoothedSpeed = currentMbps;
+                            else smoothedSpeed = (SMOOTHING_FACTOR * currentMbps) + ((1 - SMOOTHING_FACTOR) * smoothedSpeed);
+
+                            UI.ul.innerText = smoothedSpeed.toFixed(2);
+                            
+                            lastLoaded = event.loaded;
+                            lastTime = currentTime;
+                        }
+
+                        let percent = 65 + ((event.loaded / event.total) * 35);
+                        UI.progBar.style.width = `${percent}%`;
+                    }
+                };
+
+                xhr.onload = function() { resolve(); };
+                xhr.onerror = function() { reject(); };
+                xhr.send(dummyData);
+            });
+        }
+    </script>
+</body>
+</html>
